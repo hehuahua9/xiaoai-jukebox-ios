@@ -13,6 +13,33 @@ struct ManageSheet: View {
     @State private var showPaste = false
     @State private var showURLInput = false
 
+    /// 文件选择器允许的类型。
+    /// 除显式放行 .js（按扩展名/MIME 动态构造，兼容微信等渠道下载后的动态 UTI）外，
+    /// 还兜底加入 public.item，确保系统无法归类为 public.data 的非标准文件也能选中；
+    /// 导入侧 SourceStore.importFile 会再做 UTF-8/二进制校验。
+    static var allowedImportTypes: [UTType] {
+        var types: [UTType] = []
+        let candidates: [UTType?] = [
+            UTType(filenameExtension: "js", conformingTo: .sourceCode),
+            UTType(filenameExtension: "mjs", conformingTo: .sourceCode),
+            UTType(filenameExtension: "cjs", conformingTo: .sourceCode),
+            UTType(mimeType: "application/javascript", conformingTo: .sourceCode),
+            UTType(mimeType: "application/x-javascript", conformingTo: .sourceCode),
+            UTType(mimeType: "text/javascript", conformingTo: .sourceCode),
+            UTType.plainText,
+            UTType.text,
+            UTType.sourceCode,
+            UTType.data,
+            UTType.item
+        ]
+        var seen = Set<String>()
+        for type in candidates.compactMap({ $0 }) where !seen.contains(type.identifier) {
+            seen.insert(type.identifier)
+            types.append(type)
+        }
+        return types
+    }
+
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
@@ -46,7 +73,7 @@ struct ManageSheet: View {
         .navigationViewStyle(StackNavigationViewStyle())
         .fileImporter(
             isPresented: $showImporter,
-            allowedContentTypes: [UTType.data, UTType.plainText],
+            allowedContentTypes: ManageSheet.allowedImportTypes,
             allowsMultipleSelection: false
         ) { result in
             switch result {
@@ -376,6 +403,14 @@ struct URLSourceSheet: View {
 struct SettingsPane: View {
     @EnvironmentObject var settings: SettingsStore
 
+    /// 从安装包读取真实版本，避免写死过期。
+    static var appVersionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+        let build = info?["CFBundleVersion"] as? String ?? "3"
+        return "\(version) (\(build))"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -426,7 +461,7 @@ struct SettingsPane: View {
 
                 sectionTitle("关于")
                 VStack(alignment: .leading, spacing: 8) {
-                    infoRow("版本", "1.0.0 (1)")
+                    infoRow("版本", Self.appVersionText)
                     infoRow("系统要求", "iOS 15.0 及以上，iPhone / iPad")
                     Text("播放链路：App 内搜歌 → 手机本地 LX 音源取直链 → 本机播放，或经手机 HTTP 中继（Range/206）投送 DLNA 音箱。")
                         .font(.system(size: 11))

@@ -100,7 +100,22 @@ final class SourceStore: ObservableObject {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try Data(contentsOf: url)
-            let code = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+            guard !data.isEmpty else {
+                lastImportMessage = "文件是空的"
+                return
+            }
+            guard !Self.looksBinary(data) else {
+                lastImportMessage = "文件看起来是图片等非文本文件，无法作为音源导入"
+                return
+            }
+            guard let decoded = String(data: data, encoding: .utf8) else {
+                lastImportMessage = "文件不是有效的 UTF-8 文本，无法作为音源导入"
+                return
+            }
+            var code = decoded
+            if code.hasPrefix("\u{FEFF}") {
+                code.removeFirst()
+            }
             let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
                 lastImportMessage = "文件是空的"
@@ -111,6 +126,20 @@ final class SourceStore: ObservableObject {
         } catch {
             lastImportMessage = "读取文件失败：\(error.localizedDescription)"
         }
+    }
+
+    /// 粗略识别二进制内容：NUL 字节或异常控制字符。
+    /// 放行 JS 源码里可能出现的制表/换行/回车/垂直制表/换页/ESC，避免误杀正常音源。
+    private static func looksBinary(_ data: Data) -> Bool {
+        let allowedControls: Set<UInt8> = [0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x1B]
+        for byte in data {
+            if byte == 0x00 { return true }
+            if byte < 0x20 && !allowedControls.contains(byte) {
+                return true
+            }
+            if byte == 0x7F { return true }
+        }
+        return false
     }
 
     func importCode(_ code: String, preferredName: String?) async -> Bool {
