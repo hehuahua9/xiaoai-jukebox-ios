@@ -420,8 +420,8 @@ final class LXSourceRuntime {
     }
 
     func unload() {
-        queue.async { [weak self] in
-            self?.cleanupContextOnQueue()
+        queue.async {
+            self.cleanupContextOnQueue()
         }
     }
 

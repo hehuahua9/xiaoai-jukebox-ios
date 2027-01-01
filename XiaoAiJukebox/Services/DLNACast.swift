@@ -3,7 +3,6 @@ import Darwin
 import Foundation
 import Network
 import SwiftUI
-
 // MARK: - DLNA 投送（小爱音箱等 MediaRenderer）
 //
 // 独立实现，借鉴主人 Antunes 里真机验证过的 DLNACast：
@@ -99,7 +98,7 @@ final class DLNACastController: ObservableObject {
     }
 
     private func handlePlayingChange(_ playing: Bool) {
-        guard isCasting, let device = activeDevice, let player = player,
+        guard isCasting, let device = activeDevice, let player = self.player,
               let track = player.currentTrack,
               lastPushedTrackID == track.id else { return }
         Task {
@@ -242,7 +241,7 @@ final class DLNACastController: ObservableObject {
         pushTask?.cancel()
         pollTask?.cancel()
         pollTask = nil
-        if let player = player {
+        if let player = self.player {
             player.setDLNACasting(false)
             if let previousLocalVolume = previousLocalVolume {
                 suppressVolumeSync = true
@@ -264,7 +263,7 @@ final class DLNACastController: ObservableObject {
         let clamped = min(100, max(0, value))
         speakerVolume = clamped
         guard let device = activeDevice, device.renderingControlURL != nil else { return }
-        if let player = player {
+        if let player = self.player {
             suppressVolumeSync = true
             player.volume = Float(clamped / 100)
             suppressVolumeSync = false
@@ -291,7 +290,7 @@ final class DLNACastController: ObservableObject {
     }
 
     private func pushCurrentTrack(generation: Int) async {
-        guard let device = activeDevice, let player = player,
+        guard let device = activeDevice, let player = self.player,
               let track = player.currentTrack else { return }
         // 切歌后新歌的流地址是异步解析的，等它就绪再推，避免把上一首推过去。
         var source: PlayerService.CastSource?
@@ -359,7 +358,7 @@ final class DLNACastController: ObservableObject {
     // MARK: 进度 / 状态同步
 
     private func resetSample() {
-        guard let player = player else { return }
+        guard let player = self.player else { return }
         sampleProgress = player.progress
         sampleAt = Date()
         sampleTrackID = player.currentTrack?.id
@@ -381,7 +380,7 @@ final class DLNACastController: ObservableObject {
     }
 
     private func pollOnce(tick: Int) async {
-        guard let device = activeDevice, let player = player,
+        guard let device = activeDevice, let player = self.player,
               let track = player.currentTrack else { return }
         let now = Date()
         let elapsed = now.timeIntervalSince(sampleAt)

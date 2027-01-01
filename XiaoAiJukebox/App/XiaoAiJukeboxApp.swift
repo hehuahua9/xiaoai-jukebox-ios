@@ -1,6 +1,7 @@
 import SwiftUI
 
 @main
+@MainActor
 struct XiaoAiJukeboxApp: App {
     @StateObject private var sources: SourceStore
     @StateObject private var settings: SettingsStore

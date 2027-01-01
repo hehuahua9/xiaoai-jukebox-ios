@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 正在播放 / 队列弹窗（iPhone 点底部播放栏封面或标题打开）。
 struct NowPlayingSheet: View {

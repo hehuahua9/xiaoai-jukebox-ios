@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - 底部播放栏（iPhone 竖屏）
 
@@ -112,7 +113,7 @@ struct SidePlayerPanel: View {
     let onOpenOutput: () -> Void
 
     private var coverSize: CGFloat {
-        isCompact ? 104 : 230
+        isCompact ? 88 : 230
     }
 
     private var titleText: String {
@@ -130,9 +131,9 @@ struct SidePlayerPanel: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: isCompact ? 10 : 18) {
+            VStack(spacing: isCompact ? 8 : 18) {
                 CoverImage(urlString: player.currentTrack?.img, size: coverSize, corner: 12)
-                    .padding(.top, isCompact ? 10 : 22)
+                    .padding(.top, isCompact ? 8 : 22)
 
                 VStack(spacing: 4) {
                     Text(titleText)

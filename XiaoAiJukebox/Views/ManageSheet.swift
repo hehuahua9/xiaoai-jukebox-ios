@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 /// 右上角一个按钮打开的管理 sheet：内部切换「音源」与「设置」。

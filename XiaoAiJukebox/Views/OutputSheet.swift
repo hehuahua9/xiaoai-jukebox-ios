@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 输出设备弹窗：本机 / DLNA 音箱切换、搜索、手动 IP。
 struct OutputSheet: View {

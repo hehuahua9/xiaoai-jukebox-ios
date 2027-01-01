@@ -241,13 +241,15 @@ struct SearchHeaderView: View {
     var body: some View {
         Group {
             if isCompactLandscape {
-                HStack(spacing: 8) {
-                    searchField
+                VStack(spacing: 6) {
+                    HStack(spacing: 8) {
+                        searchField
+                        manageButton
+                    }
                     platformStrip
-                    manageButton
                 }
                 .padding(.horizontal, 10)
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
             } else {
                 VStack(spacing: 10) {
                     HStack(spacing: 8) {
