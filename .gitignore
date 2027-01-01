@@ -1,0 +1,7 @@
+build/
+Payload/
+*.ipa
+*.xcodeproj/
+XiaoAiJukebox/Info.plist
+.DS_Store
+SPEC.md

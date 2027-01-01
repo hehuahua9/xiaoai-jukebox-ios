@@ -1,0 +1,87 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen 2.49.1
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/xcodegen_dl"
+          if curl -fL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip; then
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen_dl"
+            XCODEGEN_BIN="$(find "$RUNNER_TEMP/xcodegen_dl" -type f -name xcodegen | head -n 1)"
+            chmod +x "$XCODEGEN_BIN"
+            echo "$(dirname "$XCODEGEN_BIN")" >> "$GITHUB_PATH"
+            "$XCODEGEN_BIN" --version
+          else
+            echo "XcodeGen 2.49.1 预编译包下载失败，回退 brew 安装"
+            brew install xcodegen
+            xcodegen --version
+          fi
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+          ls -la XiaoAiJukebox.xcodeproj
+
+      - name: Build (Release, unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project XiaoAiJukebox.xcodeproj \
+            -scheme XiaoAiJukebox \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name 'XiaoAiJukebox.app' | head -n 1)"
+          test -n "$APP_PATH"
+          rm -rf Payload XiaoAiJukebox.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry XiaoAiJukebox.ipa Payload
+          ls -lh XiaoAiJukebox.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XiaoAiJukebox-ipa-${{ github.run_number }}
+          path: XiaoAiJukebox.ipa
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="build-${{ github.run_number }}"
+          TITLE="小爱点歌台 v1.0.0 (build ${{ github.run_number }})"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" XiaoAiJukebox.ipa --clobber
+          else
+            gh release create "$TAG" XiaoAiJukebox.ipa \
+              --title "$TITLE" \
+              --notes "未签名 IPA，需自签安装（AltStore / Sideloadly / 轻松签等）。最低 iOS 15.0，Universal iPhone / iPad，支持 iPhone 横屏。"
+          fi
